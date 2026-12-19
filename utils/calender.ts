@@ -73,20 +73,21 @@ export const getPendingDaysInMonth = () => {
 };
 
 /**
- * Predefined holiday dates that will be disabled for bookings
+ * Recurring yearly closure: Dec 24 to Jan 3 (inclusive), every year.
+ * Returns true if the given date falls inside the closure window.
+ */
+export const isYearlyHolidayClosure = (date: Date) => {
+  const month = date.getMonth(); // 0 = Jan, 11 = Dec
+  const day = date.getDate();
+  return (month === 11 && day >= 24) || (month === 0 && day <= 3);
+};
+
+/**
+ * Predefined one-off holiday dates that will be disabled for bookings
  * Simply list all the dates you want to disable
+ * (The yearly Dec 24 - Jan 3 closure is handled by isYearlyHolidayClosure)
  */
 export const HOLIDAY_DATES = [
-  new Date(2025, 11, 24), // Dec 24, 2025
-  new Date(2025, 11, 25), // Dec 25, 2025
-  new Date(2025, 11, 26), // Dec 26, 2025
-  new Date(2025, 11, 27), // Dec 27, 2025
-  new Date(2025, 11, 28), // Dec 28, 2025
-  new Date(2025, 11, 29), // Dec 29, 2025
-  new Date(2025, 11, 30), // Dec 30, 2025
-  new Date(2025, 11, 31), // Dec 31, 2025
-  new Date(2026, 0, 1),   // Jan 1, 2026
-  new Date(2026, 0, 2),   // Jan 2, 2026
   // MOT Closed Period - June 2026
   new Date(2026, 5, 8),   // Jun 8, 2026
   new Date(2026, 5, 9),   // Jun 9, 2026

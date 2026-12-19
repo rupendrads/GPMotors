@@ -3,7 +3,7 @@ import { DayPicker, getDefaultClassNames } from "react-day-picker";
 import { IDateTime } from "./types";
 import "react-day-picker/style.css";
 import { useEffect, useState } from "react";
-import { HOLIDAY_DATES } from "@/utils/calender";
+import { HOLIDAY_DATES, isYearlyHolidayClosure } from "@/utils/calender";
 
 type Props = {
   bookingDateTime: IDateTime;
@@ -33,6 +33,7 @@ const BookingCalender = ({
     { dayOfWeek: [0, 6] },
     ...disabledDates,
     ...holidayDates,
+    isYearlyHolidayClosure, // Dec 24 - Jan 3, every year
   ];
 
   return (
