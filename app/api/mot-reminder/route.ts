@@ -4,20 +4,34 @@ import { GetDBSettings, IDBSettings } from "@/sharedCode/dbSettings";
 
 const connectionParams: IDBSettings = GetDBSettings();
 
+// Accepts YYYY-MM-DD (optionally wrapped in quotes / padded with spaces)
+// and returns the clean YYYY-MM-DD string, or null if it is not a valid date.
+const toIsoDate = (value: string | null): string | null => {
+  if (!value) return null;
+  const cleaned = value.trim().replace(/^'+|'+$/g, "").trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(cleaned) ? cleaned : null;
+};
+
 // GET /api/mot-reminder
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    //const serviceType = searchParams.get("serviceType");
-    const fromDate = searchParams.get("fromDate");
-    const toDate = searchParams.get("toDate");
+    const fromDate = toIsoDate(searchParams.get("fromDate"));
+    const toDate = toIsoDate(searchParams.get("toDate"));
+
+    if (!fromDate || !toDate) {
+      return NextResponse.json(
+        { error: "fromDate and toDate must be in YYYY-MM-DD format" },
+        { status: 400 }
+      );
+    }
+
+    // Full date comparison (year included): e.g. 2026-12-23 to 2027-02-20.
+    // DATE() drops any time part so the end date is inclusive.
+    const query = `SELECT * FROM clientdetail WHERE DATE(ServiceDate) BETWEEN ? AND ? ORDER BY ServiceDate;`;
+    const values: string[] = [fromDate, toDate];
+
     const connection = await mysql.createConnection(connectionParams);
-
-    // Query to get client details with SMS status from clientdetail table
-    const query = `SELECT * FROM clientdetail WHERE (MONTH(ServiceDate) > MONTH(${fromDate}) OR (MONTH(ServiceDate) = MONTH(${fromDate}) AND DAY(ServiceDate) >= DAY(${fromDate}))) AND (MONTH(ServiceDate) < MONTH(${toDate}) OR (MONTH(ServiceDate) = MONTH(${toDate}) AND DAY(ServiceDate) <= DAY(${toDate}))) ORDER BY ServiceDate;`;
-    console.log(query);
-
-    const values: string[] = [];
     const [results] = await connection.execute(query, values);
     connection.end();
 
