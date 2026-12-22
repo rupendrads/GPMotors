@@ -13,6 +13,23 @@ import { formatDate } from "@/utils/formatter";
 import People from "./People";
 import Loading from "../Loading";
 
+// API response interface
+interface MOTReminderAPIResponse {
+  ID: number;
+  FirstName: string;
+  LastName: string;
+  ContactNo: string;
+  Address1: string;
+  Address2: string;
+  PostCode: string;
+  SMS_Status?: string;
+  ServiceDate: string;
+  CreationDate: string;
+  ServiceType: string;
+  RegistrationNo: string;
+  SMS_Timestamp?: string;
+}
+
 // Range options: number of days starting from tomorrow (inclusive).
 const DATE_RANGE_OPTIONS: {
   value: string;
@@ -104,7 +121,7 @@ function MOTReminder() {
         throw new Error(`API error: ${response.status}`);
       }
 
-      const result = await response.json();
+      const result: unknown = await response.json();
 
       console.log("fetch - response clients", result);
 
@@ -114,22 +131,24 @@ function MOTReminder() {
         return;
       }
 
-      const clients: person[] = result.map((obj: any) => ({
-        Id: obj["ID"],
-        FirstName: obj["FirstName"],
-        LastName: obj["LastName"],
-        PhoneNo: obj["ContactNo"],
-        Address1: obj["Address1"],
-        Address2: obj["Address2"],
-        PostCode: obj["PostCode"],
+      const clients: person[] = (
+        result as MOTReminderAPIResponse[]
+      ).map((obj) => ({
+        Id: obj.ID,
+        FirstName: obj.FirstName,
+        LastName: obj.LastName,
+        PhoneNo: obj.ContactNo,
+        Address1: obj.Address1,
+        Address2: obj.Address2,
+        PostCode: obj.PostCode,
         IsChecked: true,
-        SmsStatus: obj["SMS_Status"] || "",
+        SmsStatus: obj.SMS_Status || "",
         WhatsAppStatus: "",
-        serviceDate: obj["ServiceDate"],
-        CreationDate: obj["CreationDate"],
-        serviceType: obj["ServiceType"],
-        carRegistrationNo: obj["RegistrationNo"],
-        smsLastSent: obj["SMS_Timestamp"],
+        serviceDate: obj.ServiceDate,
+        CreationDate: obj.CreationDate,
+        serviceType: obj.ServiceType,
+        carRegistrationNo: obj.RegistrationNo,
+        smsLastSent: obj.SMS_Timestamp || "",
       }));
 
       setPeople(clients);
