@@ -1,20 +1,24 @@
+
 import type { NextConfig } from "next";
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-   images: {
+const nextConfig: NextConfig = {
+  images: {
     remotePatterns: [
       {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
-        port: '',
-        pathname: '/**',
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+        pathname: "/**",
       },
     ],
   },
-}
 
-module.exports = nextConfig
+  productionBrowserSourceMaps: false,
 
+  experimental: {
+    cpus: 1,
+    webpackMemoryOptimizations: true,
+    serverSourceMaps: false,
+  },
+};
 
 export default nextConfig;
