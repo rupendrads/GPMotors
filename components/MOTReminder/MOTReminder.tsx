@@ -1,3 +1,4 @@
+
 "use client";
 
 import { person, reminderFilterType } from "./types";
@@ -13,7 +14,11 @@ import People from "./People";
 import Loading from "../Loading";
 
 // Range options: number of days starting from tomorrow (inclusive).
-const DATE_RANGE_OPTIONS: { value: string; label: string; days: number }[] = [
+const DATE_RANGE_OPTIONS: {
+  value: string;
+  label: string;
+  days: number;
+}[] = [
   { value: "30", label: "Month + 1 (Next 30 days)", days: 30 },
   { value: "60", label: "Month + 2 (Next 60 days)", days: 60 },
   { value: "90", label: "Month + 3 (Next 90 days)", days: 90 },
@@ -34,64 +39,82 @@ function MOTReminder() {
     setLoading(false);
   }, []);
 
-  // Existing Day filter (unchanged).
+  // Set tomorrow as both from and to date.
   const setDayRange = () => {
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    console.log("from date", tomorrow);
-    console.log("to date", tomorrow);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
     setFromDate(tomorrow);
     setToDate(tomorrow);
   };
 
-  // From tomorrow, covering `days` days inclusive.
+  // From tomorrow, covering the specified number of days inclusive.
   const setRange = (days: number) => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
+
     const end = new Date(tomorrow);
-    end.setDate(tomorrow.getDate() + days - 1);
+    end.setDate(end.getDate() + days - 1);
+
     setFromDate(tomorrow);
     setToDate(end);
   };
 
   const handleDateRangeChange = (value: string) => {
     setDateRange(value);
+
     if (value === "day") {
       setDayRange();
       return;
     }
-    const option = DATE_RANGE_OPTIONS.find((o) => o.value === value);
+
+    const option = DATE_RANGE_OPTIONS.find(
+      (o) => o.value === value
+    );
+
     setRange(option ? option.days : 30);
   };
 
+  // Fetch clients using the selected date range.
   const fetchClients = async (filter: reminderFilterType) => {
+    if (!filter.fromDate || !filter.toDate) {
+      console.error("From date or To date is missing");
+      setFiltering(false);
+      return;
+    }
+
     const params = new URLSearchParams({
       fromDate: filter.fromDate,
       toDate: filter.toDate,
     });
+
     const query = `/api/mot-reminder?${params.toString()}`;
-    console.log(query);
-    const response = await fetch(query, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
 
-    const result = await response.json();
-    console.log("fetch - response clients", result);
+    console.log("API query:", query);
 
-    const people: person[] = [];
-    if (!Array.isArray(result)) {
-      console.log("fetch - clients error", result);
-      setFiltering(false);
-      setPeople([]);
-      return;
-    }
-    // eslint-disable-next-line
-    result.map((obj: any) => {
-      people.push({
+    try {
+      const response = await fetch(query, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      console.log("fetch - response clients", result);
+
+      if (!Array.isArray(result)) {
+        console.error("fetch - clients error", result);
+        setPeople([]);
+        return;
+      }
+
+      const clients: person[] = result.map((obj: any) => ({
         Id: obj["ID"],
         FirstName: obj["FirstName"],
         LastName: obj["LastName"],
@@ -107,22 +130,42 @@ function MOTReminder() {
         serviceType: obj["ServiceType"],
         carRegistrationNo: obj["RegistrationNo"],
         smsLastSent: obj["SMS_Timestamp"],
-      });
-    });
-    setFiltering(false);
-    setPeople(people);
+      }));
+
+      setPeople(clients);
+    } catch (error) {
+      console.error("Error fetching clients:", error);
+      setPeople([]);
+    } finally {
+      setFiltering(false);
+    }
   };
 
+  // Apply selected date filter.
   const filterClients = () => {
+    if (!fromDate || !toDate) {
+      console.error("Please select a valid date range");
+      return;
+    }
+
+    const formattedFromDate = formatDate(fromDate);
+    const formattedToDate = formatDate(toDate);
+
+    if (!formattedFromDate || !formattedToDate) {
+      console.error("Date formatting failed");
+      return;
+    }
+
     setFiltering(true);
+
     const filter: reminderFilterType = {
-      fromDate: formatDate(fromDate),
-      toDate: formatDate(toDate),
+      fromDate: formattedFromDate,
+      toDate: formattedToDate,
     };
+
     console.log("filter", filter);
-    setTimeout(() => {
-      fetchClients(filter);
-    }, 5000);
+
+    fetchClients(filter);
   };
 
   const processingStart = () => {
@@ -147,6 +190,7 @@ function MOTReminder() {
             </span>
             <hr className="text-gray-300" />
           </div>
+
           <div
             className={`grid lg:grid-cols-3 gap-4 ${
               processing === true && "pointer-events-none opacity-25"
@@ -154,33 +198,45 @@ function MOTReminder() {
           >
             <div className={inputGroupStyle}>
               <div className={inputLabelBoxStyle}>
-                <label className={inputLabelStyle} htmlFor="dateRange">
+                <label
+                  className={inputLabelStyle}
+                  htmlFor="dateRange"
+                >
                   Date range
                 </label>
               </div>
+
               <select
+                id="dateRange"
                 className={inputStyle}
-                onChange={(e) => handleDateRangeChange(e.target.value)}
+                onChange={(e) =>
+                  handleDateRangeChange(e.target.value)
+                }
                 value={dateRange}
               >
                 {DATE_RANGE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
                     {option.label}
                   </option>
                 ))}
               </select>
             </div>
+
             <div className="flex">
               <button
                 type="button"
-                className="w-full bg-red-500 text-white text-[18px] font-[400] py-1 px-4 mb-1 rounded 
-            hover:cursor-pointer self-end"
+                disabled={filtering || processing}
+                className="w-full bg-red-500 text-white text-[18px] font-[400] py-1 px-4 mb-1 rounded hover:cursor-pointer self-end disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={filterClients}
               >
-                Filter
+                {filtering ? "Filtering..." : "Filter"}
               </button>
             </div>
           </div>
+
           <People
             filtering={filtering}
             people={people}

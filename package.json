@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "postbuild": "next-sitemap",
-    "type": "module"
+    "type": "module",
+    "check-memory": "node -e \"const os=require('os'); console.log('Total RAM:',(os.totalmem()/1024/1024/1024).toFixed(2),'GB'); console.log('Available RAM:',(os.freemem()/1024/1024/1024).toFixed(2),'GB'); console.log('Architecture:',process.arch); console.log('Node:',process.version)\""
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
