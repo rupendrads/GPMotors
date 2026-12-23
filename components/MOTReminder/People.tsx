@@ -203,15 +203,19 @@ function People({
   //   progressRef.current?.incrementValue();
   // };
 
-  const getUpcomingMOTDate = (serviceDate: string): Date => {
-    const motDate = new Date(serviceDate);
-    const today = new Date();
-    motDate.setFullYear(today.getFullYear());
-    // If the MOT date has already passed this year, use next year
-    if (motDate < today) {
-      motDate.setFullYear(today.getFullYear() + 1);
+  const parseServiceDate = (serviceDate: string): Date => {
+    const datePart = serviceDate.slice(0, 10);
+    const [year, month, day] = datePart.split("-").map(Number);
+
+    if (year && month && day) {
+      return new Date(year, month - 1, day);
     }
-    return motDate;
+
+    return new Date(serviceDate);
+  };
+
+  const getUpcomingMOTDate = (serviceDate: string): Date => {
+    return parseServiceDate(serviceDate);
   };
 
   const getSMSTemplate = (person: person) => {
@@ -278,9 +282,7 @@ function People({
   const sendWhatsApp = () => {};
 
   const getServiceDate = (serviceDate: string): Date => {
-    const carServiceDate = new Date(serviceDate);
-    carServiceDate.setFullYear(new Date().getFullYear());
-    return carServiceDate;
+    return parseServiceDate(serviceDate);
   };
 
   return (
